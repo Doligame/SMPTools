@@ -1,0 +1,48 @@
+name: SMPTools
+version: '${project.version}'
+main: me.doli.smptools.SMPTools
+api-version: '1.21'
+load: POSTWORLD
+author: Doligame
+description: The only plugin your private SMP needs.
+website: https://discord.gg/dz3yzRx35q
+
+commands:
+  smptools:
+    description: Open the SMPTools settings menu.
+    usage: /smptools [reload|protection|revive]
+  warn:
+    description: Warn a player.
+    usage: /warn <player> [reason]
+    permission: smptools.warn
+  warns:
+    description: Show a player's warnings.
+    usage: /warns [player]
+  clearwarns:
+    description: Clear a player's warnings.
+    usage: /clearwarns <player>
+    permission: smptools.warn
+  withdrawheart:
+    description: Turn your hearts into Heart items (lifesteal).
+    usage: /withdrawheart [amount]
+  invsee:
+    description: View a player's inventory or ender chest.
+    usage: /invsee <player> [ender]
+    permission: smptools.invsee
+
+permissions:
+  smptools.admin:
+    description: Change SMPTools settings, reload and revive.
+    default: op
+  smptools.warn:
+    description: Use /warn and /clearwarns.
+    default: op
+  smptools.invsee:
+    description: Use /invsee.
+    default: op
+  smptools.invsee.edit:
+    description: Edit inventories opened with /invsee.
+    default: op
+  smptools.bypass:
+    description: Bypass item, dimension and combat-log restrictions.
+    default: false
