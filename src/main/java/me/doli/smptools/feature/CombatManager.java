@@ -266,6 +266,11 @@ public final class CombatManager implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onGlide(EntityToggleGlideEvent e) {
         if (!e.isGliding() || !(e.getEntity() instanceof Player p)) return;
+        if (!plugin.features().on(Feature.ELYTRA) && !p.hasPermission(SMPTools.PERM_BYPASS)) {
+            e.setCancelled(true);
+            p.sendActionBar(Text.c("<red>Elytra are disabled on this server."));
+            return;
+        }
         if (inCombat(p) && !plugin.features().on(Feature.ELYTRA_IN_COMBAT)) {
             e.setCancelled(true);
             p.sendActionBar(Text.c("<red>You can't use an elytra in combat."));

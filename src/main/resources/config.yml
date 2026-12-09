@@ -12,17 +12,21 @@ prefix: "<dark_gray>[<gradient:#55ff55:#00aaff>SMPTools</gradient><dark_gray>] <
 # The on/off switches from the /smptools menu.
 # true = on, false = off.
 features:
-  # Lets string dupers work. Only shows up on 1.21 and 1.21.1,
-  # because Mojang patched string dupers in 1.21.2.
+  # Lets string dupers work. On 1.21 and 1.21.1 the normal dupers work.
+  # From 1.21.2 (Mojang patched them) SMPTools runs its own: water flowing out
+  # of a waterlogged trapdoor into string attached to a tripwire hook drops 1 string.
   string-duper: false
   # Players without admin can open /smptools, but can't change anything.
   players-can-view-menu: true
+  # When off, only admins can talk in chat.
+  chat: true
   one-player-sleep: false
   tnt-grief: true
   # When off, TNT can't do more damage than tnt-damage-cap (further down).
   tnt-insta-kill: false
   # Creepers, endermen, ghasts, withers and so on changing blocks.
   mob-grief: true
+  phantoms: true
   pvp: true
   keep-inventory: false
   # Turns on the tab list and sidebar set up at the bottom of this file.
@@ -37,10 +41,18 @@ features:
   totems: true
   # Logging out while in combat kills you.
   combat-log: false
+  # Elytra on the whole server. elytra-in-combat only matters while this is on.
+  elytra: true
   elytra-in-combat: false
   # Riptide tridents while in combat. Throwing tridents always works.
   trident-in-combat: false
   ender-pearls: true
+  # Cooldowns in seconds. 0 = off (normal Minecraft).
+  ender-pearl-cooldown: 0
+  enchanted-apple-cooldown: 0
+  wind-charge-cooldown: 0
+  # Seconds between hits with a mace.
+  mace-cooldown: 0
   # Items nobody can use, place, craft or pick up. Easier to edit in the menu.
   # Example: [TNT_MINECART, RESPAWN_ANCHOR]
   blocked-items: []
@@ -48,6 +60,12 @@ features:
   blocked-recipes: []
   # Enchantments that can't be obtained. Example: ["minecraft:breach"]
   blocked-enchants: []
+  # Highest level an enchantment can have. Easier to edit in the menu.
+  # Example: {"minecraft:protection": 3}
+  enchant-limits: {}
+  # Potion effects that don't work from potions or tipped arrows.
+  # 1 blocks every level, 2 only allows level I. Example: {"minecraft:strength": 2}
+  blocked-potions: {}
   # The most of an item one player can carry. Extra gets dropped.
   # Example: {TOTEM_OF_UNDYING: 2}
   item-limits: {}
@@ -62,6 +80,8 @@ features:
   # Sneak + right-click a villager with an empty hand to pick it up as a head.
   villager-pickup: false
   lifesteal: false
+  # Killing a player drops their head.
+  player-head-drop: false
   # New players can't hit or be hit by other players for a while.
   pvp-protection: true
   # How long that lasts, in minutes.
@@ -87,6 +107,17 @@ features:
   # Break a log with an axe and the rest of the tree above it comes down.
   # Sneak to break just one log.
   tree-miner: false
+
+# Set from /smptools -> World Border. Changing these does nothing until you press Apply there.
+world-border:
+  # Width of the border in blocks.
+  size: 10000
+  # Seconds the border takes to move to the new size. 0 = right away.
+  time: 0
+  center-x: 0
+  center-z: 0
+  # Give the Nether a border too, at 1/8 of the size.
+  nether: true
 
 combat-log:
   # How long you stay in combat after the last hit. Like 30s, 1m or 2m.

@@ -23,7 +23,8 @@ Everything below is a button in `/smptools`, and most of it can also be set in `
 - PvP on or off.
 - PvP protection for new players, for as many minutes as you choose. They can end it early with `/smptools protection off`. You can also give players a short protection after they respawn.
 - Combat log. If you log out in the middle of a fight, you die. You can also block commands like `/home` or `/spawn` while someone is in combat.
-- Elytra and Riptide tridents can be turned off during combat, so nobody flies away from a fight.
+- Elytra and Riptide tridents can be turned off during combat, so nobody flies away from a fight. Elytra can also be turned off for the whole server.
+- Cooldowns, in seconds, for ender pearls, enchanted golden apples, wind charges and mace hits.
 - When the player you're fighting dies, combat ends for both of you.
 - Separate switches for totems, ender pearls, end crystals, respawn anchor explosions and bed bombing.
 - TNT insta kill. With it off, TNT can't do more than a damage cap you set.
@@ -35,6 +36,7 @@ Everything below is a button in `/smptools`, and most of it can also be set in `
 - At 0 hearts you get a permanent ban.
 - `/withdrawheart [amount]` turns your hearts into Heart items you can give to someone. Right-click one to use it. Hearts can't be crafted into anything.
 - `/smptools revive <player>` lifts the ban and gives some hearts back.
+- Player head drop. Kill a player and their head drops, with your name on it. This one works without lifesteal too.
 
 ### Items
 
@@ -42,7 +44,8 @@ Everything below is a button in `/smptools`, and most of it can also be set in `
 - A mace limit sets how many maces the whole server can craft.
 - Blocked items: put an item from your inventory on the list and nobody can use, place, craft or pick it up.
 - The recipe blocker stops items from being crafted. Players who already have them can still use them.
-- The enchant blocker keeps chosen enchantments out of enchanting tables, anvils, loot, fishing and villager trades.
+- Enchant limits. Block an enchantment, or cap it at a lower level (say Protection III). This covers enchanting tables, anvils, loot, fishing and villager trades.
+- Potion blocker. Turn off an effect completely, or only allow level I (so Strength I works but Strength II doesn't). It covers drinking, splash and lingering potions and tipped arrows. Beacons still work.
 - Item limits cap how many of an item one player can carry, for example 2 totems. Anything over the limit gets dropped.
 - Crafters, anvils and chests follow the same rules, so players can't use them to get around a block.
 
@@ -52,9 +55,15 @@ Everything below is a button in `/smptools`, and most of it can also be set in `
 - The Nether and The End on or off.
 - Keep inventory.
 - One player sleep.
+- Phantoms on or off.
+- World border. Set the size and center from the menu, and have it shrink or grow over time for events. The Nether gets a matching border at 1/8 the size.
 - Hardcore. Players who die become spectators until an admin revives them.
 - Anti stasis chamber deletes ender pearls held in bubble columns.
-- String duper, only on 1.21 and 1.21.1, since Mojang patched string dupers in 1.21.2.
+- String duper. On 1.21 and 1.21.1 the normal dupers work. Mojang patched them in 1.21.2, so from there SMPTools has its own: water flowing out of a waterlogged trapdoor into string attached to a tripwire hook drops 1 string each time.
+
+### Chat
+
+- Mute chat for everyone except admins with one click.
 
 ### Quality of life
 
@@ -84,7 +93,7 @@ Everything below is a button in `/smptools`, and most of it can also be set in `
 
 ## Paper settings
 
-Attribute swap and string duper change settings that Paper lists under `unsupported-settings`. SMPTools only changes them in memory and never writes to `paper-global.yml`. The original values come back when the plugin shuts down.
+Attribute swap, and the string duper on 1.21 and 1.21.1, change settings that Paper lists under `unsupported-settings`. SMPTools only changes them in memory and never writes to `paper-global.yml`. The original values come back when the plugin shuts down.
 
 ## Building
 

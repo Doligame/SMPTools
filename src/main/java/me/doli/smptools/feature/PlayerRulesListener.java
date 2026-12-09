@@ -6,7 +6,14 @@ import me.doli.smptools.util.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.World;
+import io.papermc.paper.event.player.AsyncChatEvent;
+import org.bukkit.Material;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.SkullMeta;
+import java.util.List;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -27,6 +34,16 @@ public final class PlayerRulesListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onDeath(PlayerDeathEvent e) {
         Player victim = e.getEntity();
+        Player killer = victim.getKiller();
+        if (plugin.features().on(Feature.HEAD_DROP) && killer != null && !killer.equals(victim)) {
+            ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+            SkullMeta meta = (SkullMeta) head.getItemMeta();
+            meta.setOwningPlayer(victim);
+            meta.lore(List.of(Text.c("<gray>Killed by <white>" + killer.getName())));
+            head.setItemMeta(meta);
+            // Dropped separately so it still drops with keep inventory on.
+            victim.getWorld().dropItemNaturally(victim.getLocation(), head);
+        }
         if (plugin.features().on(Feature.KEEP_INVENTORY)) {
             e.setKeepInventory(true);
             e.getDrops().clear();
@@ -37,6 +54,22 @@ public final class PlayerRulesListener implements Listener {
         if (plugin.features().on(Feature.HARDCORE) && !victim.hasPermission(SMPTools.PERM_BYPASS)) {
             plugin.data().setDead(victim.getUniqueId(), true);
             plugin.broadcast("<dark_red>" + victim.getName() + " has died and is out of the game.");
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onChat(AsyncChatEvent e) {
+        Player p = e.getPlayer();
+        if (plugin.features().on(Feature.CHAT) || p.hasPermission(SMPTools.PERM_ADMIN)) return;
+        e.setCancelled(true);
+        plugin.msg(p, "<red>Chat is muted right now.");
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPhantom(CreatureSpawnEvent e) {
+        if (e.getEntityType() == EntityType.PHANTOM && e.getSpawnReason() == CreatureSpawnEvent.SpawnReason.NATURAL
+                && !plugin.features().on(Feature.PHANTOMS)) {
+            e.setCancelled(true);
         }
     }
 

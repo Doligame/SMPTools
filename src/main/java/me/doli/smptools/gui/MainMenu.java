@@ -61,9 +61,16 @@ public final class MainMenu extends Menu {
                     lore.add("<dark_gray>" + (f == Feature.MACE_LIMIT ? "-1 = unlimited" : "0 = off"));
                 }
             }
+            case BORDER -> {
+                name = "<gold>" + f.displayName();
+                lore.add("<gray>Size: <yellow>" + (int) org.bukkit.Bukkit.getWorlds().get(0).getWorldBorder().getSize() + " blocks");
+                lore.add("");
+                lore.add("<yellow>Click to open");
+            }
             default -> {
                 int size = switch (f.type()) {
-                    case ENCHANT_LIST -> fm.blockedEnchants().size();
+                    case ENCHANT_LIST -> fm.blockedEnchants().size() + fm.enchantLimits().size();
+                    case POTION_MAP -> fm.blockedPotions().size();
                     case LIMIT_MAP -> fm.itemLimits().size();
                     default -> fm.materials(f).size();
                 };
@@ -84,6 +91,7 @@ public final class MainMenu extends Menu {
     private static String formatNumber(Feature f, int v) {
         if (f == Feature.MACE_LIMIT) return v < 0 ? "Unlimited" : String.valueOf(v);
         if (f == Feature.PVP_PROTECTION) return v + " minutes";
+        if (f.key().endsWith("-cooldown")) return v <= 0 ? "Off" : v + "s";
         return String.valueOf(v);
     }
 
@@ -119,6 +127,8 @@ public final class MainMenu extends Menu {
             case MATERIAL_LIST -> new MaterialListMenu(plugin, viewer, f).open();
             case ENCHANT_LIST -> new EnchantMenu(plugin, viewer).open();
             case LIMIT_MAP -> new ItemLimitMenu(plugin, viewer).open();
+            case POTION_MAP -> new PotionMenu(plugin, viewer).open();
+            case BORDER -> new WorldBorderMenu(plugin, viewer).open();
         }
     }
 

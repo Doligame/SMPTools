@@ -48,6 +48,8 @@ public final class SMPTools extends JavaPlugin {
     private SitManager sit;
     private LifestealManager lifesteal;
     private final Map<String, Boolean> paperOriginals = new HashMap<>();
+    /** False while onEnable applies the saved settings, so toggles don't broadcast at startup. */
+    private boolean started;
 
     @Override
     public void onEnable() {
@@ -74,6 +76,7 @@ public final class SMPTools extends JavaPlugin {
         register(lifesteal);
         command("withdrawheart", lifesteal);
         register(new MiscListener(this));
+        register(new me.doli.smptools.feature.CooldownListener(this));
         register(scoreboard);
 
         command("smptools", new SMPToolsCommand(this));
@@ -93,6 +96,7 @@ public final class SMPTools extends JavaPlugin {
         }
 
         applyAll();
+        started = true;
         combat.start();
         tab.start();
         scoreboard.start();
@@ -124,7 +128,9 @@ public final class SMPTools extends JavaPlugin {
     public void reload() {
         reloadConfig();
         features.load();
+        started = false;
         applyAll();
+        started = true;
         refreshMenus();
     }
 
@@ -143,11 +149,16 @@ public final class SMPTools extends JavaPlugin {
                 }
             }
             case STRING_DUPER -> {
-                if (f.isAvailable() && !PaperHook.setAll(features.on(f), PaperHook.STRING_DUPE_FIELDS)) {
+                // Only 1.21 - 1.21.1 use Paper's setting; newer versions use WorldRulesListener#onStringDupe.
+                if (me.doli.smptools.util.Compat.versionBefore(1, 21, 2)
+                        && !PaperHook.setAll(features.on(f), PaperHook.STRING_DUPE_FIELDS)) {
                     getLogger().warning("Could not change Paper's string dupe setting.");
                 }
             }
             case TAB -> tab.refresh();
+            case CHAT -> {
+                if (started) broadcast(features.on(f) ? "<green>Chat is open again." : "<red>Chat has been muted.");
+            }
             case LIFESTEAL -> Bukkit.getOnlinePlayers().forEach(Player::updateCommands);
             case SCOREBOARD -> scoreboard.refresh();
             default -> {

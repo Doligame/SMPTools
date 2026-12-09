@@ -3,11 +3,14 @@ package me.doli.smptools.feature;
 import me.doli.smptools.Feature;
 import me.doli.smptools.FeatureManager;
 import me.doli.smptools.SMPTools;
+import me.doli.smptools.util.Compat;
 import me.doli.smptools.util.Text;
 import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.Waterlogged;
+import org.bukkit.block.data.type.Tripwire;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.minecart.ExplosiveMinecart;
@@ -19,6 +22,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.entity.EntityBreakDoorEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -104,6 +108,32 @@ public final class WorldRulesListener implements Listener {
         if (e.getReason() == PortalCreateEvent.CreateReason.FIRE && !f().on(Feature.NETHER)) {
             e.setCancelled(true);
             if (e.getEntity() instanceof Player p) p.sendActionBar(Text.c("<red>The Nether is disabled."));
+        }
+    }
+
+    // ---------------- string duper (1.21.2+) ----------------
+
+    /** Mojang patched string dupers in 1.21.2, so on those versions we rebuild the duper ourselves. */
+    private static final boolean OWN_STRING_DUPER = !Compat.versionBefore(1, 21, 2);
+
+    /**
+     * Water flowing out of a waterlogged trapdoor into tripwire string that is attached to a hook:
+     * keep the string in place and drop one string, every time the water tries to wash it away.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onStringDupe(BlockFromToEvent e) {
+        if (!OWN_STRING_DUPER || !f().on(Feature.STRING_DUPER)) return;
+        Block wire = e.getToBlock();
+        if (wire.getType() != Material.TRIPWIRE || !(wire.getBlockData() instanceof Tripwire data) || !data.isAttached()) return;
+        Block source = e.getBlock();
+        if (!Tag.TRAPDOORS.isTagged(source.getType())
+                || !(source.getBlockData() instanceof Waterlogged water) || !water.isWaterlogged()) return;
+        e.setCancelled(true);
+        wire.getWorld().dropItem(wire.getLocation().add(0.5, 0.1, 0.5), new ItemStack(Material.STRING, 1));
+        // A powered string stops the water from triggering it again, so reset it right away.
+        if (data.isPowered()) {
+            data.setPowered(false);
+            wire.setBlockData(data, true);
         }
     }
 

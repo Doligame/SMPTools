@@ -20,6 +20,7 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.enchantment.EnchantItemEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.EntityResurrectEvent;
 import org.bukkit.event.entity.VillagerAcquireTradeEvent;
 import org.bukkit.event.block.CrafterCraftEvent;
@@ -35,9 +36,11 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.world.LootGenerateEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.MerchantRecipe;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.potion.PotionEffect;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -268,6 +271,13 @@ public final class ItemRulesListener implements Listener {
         return f().blockedEnchants().contains(ench.getKey());
     }
 
+    /** Highest level allowed for this enchantment: 0 = blocked. */
+    private int allowedLevel(Enchantment ench) {
+        if (isBlocked(ench)) return 0;
+        Integer limit = f().enchantLimits().get(ench.getKey());
+        return limit == null ? Integer.MAX_VALUE : limit;
+    }
+
     private boolean hasBlocked(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return false;
         ItemMeta meta = item.getItemMeta();
@@ -278,21 +288,47 @@ public final class ItemRulesListener implements Listener {
         return false;
     }
 
-    private void strip(ItemStack item) {
-        if (!hasBlocked(item)) return;
+    /** Any enchant on the item that is blocked or above its level cap. */
+    private boolean breaksRules(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) return false;
         ItemMeta meta = item.getItemMeta();
-        for (Enchantment en : new ArrayList<>(meta.getEnchants().keySet())) if (isBlocked(en)) meta.removeEnchant(en);
+        for (Map.Entry<Enchantment, Integer> e : meta.getEnchants().entrySet()) {
+            if (e.getValue() > allowedLevel(e.getKey())) return true;
+        }
         if (meta instanceof EnchantmentStorageMeta esm) {
-            for (Enchantment en : new ArrayList<>(esm.getStoredEnchants().keySet())) if (isBlocked(en)) esm.removeStoredEnchant(en);
+            for (Map.Entry<Enchantment, Integer> e : esm.getStoredEnchants().entrySet()) {
+                if (e.getValue() > allowedLevel(e.getKey())) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Removes blocked enchants and lowers capped ones to their limit. */
+    private void strip(ItemStack item) {
+        if (!breaksRules(item)) return;
+        ItemMeta meta = item.getItemMeta();
+        for (Map.Entry<Enchantment, Integer> e : new HashMap<>(meta.getEnchants()).entrySet()) {
+            int allowed = allowedLevel(e.getKey());
+            if (e.getValue() <= allowed) continue;
+            meta.removeEnchant(e.getKey());
+            if (allowed > 0) meta.addEnchant(e.getKey(), allowed, true);
+        }
+        if (meta instanceof EnchantmentStorageMeta esm) {
+            for (Map.Entry<Enchantment, Integer> e : new HashMap<>(esm.getStoredEnchants()).entrySet()) {
+                int allowed = allowedLevel(e.getKey());
+                if (e.getValue() <= allowed) continue;
+                esm.removeStoredEnchant(e.getKey());
+                if (allowed > 0) esm.addStoredEnchant(e.getKey(), allowed, true);
+            }
         }
         item.setItemMeta(meta);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEnchant(EnchantItemEvent e) {
-        Set<NamespacedKey> blocked = f().blockedEnchants();
-        if (blocked.isEmpty()) return;
+        if (f().blockedEnchants().isEmpty() && f().enchantLimits().isEmpty()) return;
         e.getEnchantsToAdd().keySet().removeIf(this::isBlocked);
+        e.getEnchantsToAdd().replaceAll((ench, level) -> Math.min(level, allowedLevel(ench)));
         if (e.getEnchantsToAdd().isEmpty()) {
             e.setCancelled(true);
             notice(e.getEnchanter(), "<red>That enchantment is blocked.");
@@ -304,12 +340,18 @@ public final class ItemRulesListener implements Listener {
         if (bypass(e.getView().getPlayer())) return;
         ItemStack result = e.getResult();
         if (result == null) return;
-        if (hasBlocked(result) || isBlockedItem(result)) e.setResult(null);
+        if (hasBlocked(result) || isBlockedItem(result)) {
+            e.setResult(null);
+        } else if (breaksRules(result)) {
+            ItemStack capped = result.clone();
+            strip(capped);
+            e.setResult(capped);
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onLoot(LootGenerateEvent e) {
-        if (f().blockedEnchants().isEmpty()) return;
+        if (f().blockedEnchants().isEmpty() && f().enchantLimits().isEmpty()) return;
         List<ItemStack> loot = new ArrayList<>(e.getLoot());
         for (ItemStack item : loot) strip(item);
         e.setLoot(loot);
@@ -317,7 +359,7 @@ public final class ItemRulesListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onFish(PlayerFishEvent e) {
-        if (e.getCaught() instanceof Item item && !f().blockedEnchants().isEmpty()) {
+        if (e.getCaught() instanceof Item item && (!f().blockedEnchants().isEmpty() || !f().enchantLimits().isEmpty())) {
             ItemStack stack = item.getItemStack();
             strip(stack);
             item.setItemStack(stack);
@@ -326,7 +368,35 @@ public final class ItemRulesListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onTrade(VillagerAcquireTradeEvent e) {
-        if (hasBlocked(e.getRecipe().getResult())) e.setCancelled(true);
+        MerchantRecipe r = e.getRecipe();
+        ItemStack result = r.getResult();
+        if (hasBlocked(result)) {
+            e.setCancelled(true);
+        } else if (breaksRules(result)) {
+            ItemStack capped = result.clone();
+            strip(capped);
+            MerchantRecipe copy = new MerchantRecipe(capped, r.getUses(), r.getMaxUses(), r.hasExperienceReward(),
+                    r.getVillagerExperience(), r.getPriceMultiplier(), r.getDemand(), r.getSpecialPrice());
+            copy.setIngredients(r.getIngredients());
+            e.setRecipe(copy);
+        }
+    }
+
+    // ---------------- potion blocker ----------------
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPotion(EntityPotionEffectEvent e) {
+        if (!(e.getEntity() instanceof Player p) || bypass(p)) return;
+        PotionEffect effect = e.getNewEffect();
+        if (effect == null || f().blockedPotions().isEmpty()) return;
+        EntityPotionEffectEvent.Cause cause = e.getCause();
+        if (cause != EntityPotionEffectEvent.Cause.POTION_DRINK && cause != EntityPotionEffectEvent.Cause.POTION_SPLASH
+                && cause != EntityPotionEffectEvent.Cause.AREA_EFFECT_CLOUD && cause != EntityPotionEffectEvent.Cause.ARROW) return;
+        Integer from = f().blockedPotions().get(effect.getType().getKey());
+        if (from == null || effect.getAmplifier() + 1 < from) return;
+        e.setCancelled(true);
+        notice(p, from == 1 ? "<red>That potion effect is blocked."
+                : "<red>Only level I of that potion effect is allowed.");
     }
 
     // ---------------- periodic enforcement ----------------

@@ -23,6 +23,12 @@ public final class FeatureManager {
     private final Map<Feature, Set<Material>> materialLists = new EnumMap<>(Feature.class);
     private final Set<NamespacedKey> blockedEnchants = new LinkedHashSet<>();
     private final Map<Material, Integer> itemLimits = new LinkedHashMap<>();
+    /** enchantment -> highest allowed level (only for enchants that are capped below vanilla max). */
+    private final Map<NamespacedKey, Integer> enchantLimits = new LinkedHashMap<>();
+    /** effect -> lowest blocked level (1 = every level, 2 = level II and up, ...). */
+    private final Map<NamespacedKey, Integer> blockedPotions = new LinkedHashMap<>();
+
+    private static final String ENCHANT_LIMITS_PATH = "features.enchant-limits";
 
     public FeatureManager(SMPTools plugin) {
         this.plugin = plugin;
@@ -39,7 +45,10 @@ public final class FeatureManager {
         materialLists.clear();
         blockedEnchants.clear();
         itemLimits.clear();
+        enchantLimits.clear();
+        blockedPotions.clear();
         FileConfiguration c = cfg();
+        readKeyMap(c, ENCHANT_LIMITS_PATH, enchantLimits);
         for (Feature f : Feature.values()) {
             switch (f.type()) {
                 case TOGGLE -> toggles.put(f, c.getBoolean(f.path(), f.defaultToggle()));
@@ -59,6 +68,9 @@ public final class FeatureManager {
                         if (key != null) blockedEnchants.add(key);
                     }
                 }
+                case POTION_MAP -> readKeyMap(c, f.path(), blockedPotions);
+                case BORDER -> {
+                }
                 case LIMIT_MAP -> {
                     ConfigurationSection sec = c.getConfigurationSection(f.path());
                     if (sec != null) {
@@ -70,6 +82,21 @@ public final class FeatureManager {
                 }
             }
         }
+    }
+
+    private void readKeyMap(FileConfiguration c, String path, Map<NamespacedKey, Integer> into) {
+        ConfigurationSection sec = c.getConfigurationSection(path);
+        if (sec == null) return;
+        for (String k : sec.getKeys(false)) {
+            NamespacedKey key = NamespacedKey.fromString(k.toLowerCase(Locale.ROOT));
+            if (key != null && sec.getInt(k) > 0) into.put(key, sec.getInt(k));
+        }
+    }
+
+    private void writeKeyMap(String path, Map<NamespacedKey, Integer> map) {
+        cfg().set(path, null);
+        // NamespacedKeys contain ':' which YAML paths treat fine, but '.' would split them; keys never contain '.'.
+        for (Map.Entry<NamespacedKey, Integer> e : map.entrySet()) cfg().set(path + "." + e.getKey(), e.getValue());
     }
 
     // ---- getters ----
@@ -93,6 +120,14 @@ public final class FeatureManager {
 
     public Map<Material, Integer> itemLimits() {
         return itemLimits;
+    }
+
+    public Map<NamespacedKey, Integer> enchantLimits() {
+        return enchantLimits;
+    }
+
+    public Map<NamespacedKey, Integer> blockedPotions() {
+        return blockedPotions;
     }
 
     // ---- setters (save + apply) ----
@@ -120,12 +155,27 @@ public final class FeatureManager {
         changed(f);
     }
 
-    public void toggleEnchant(NamespacedKey key) {
-        if (!blockedEnchants.remove(key)) blockedEnchants.add(key);
+    /**
+     * Highest allowed level for an enchantment: 0 blocks it, maxLevel or more removes every rule.
+     */
+    public void setEnchantRule(NamespacedKey key, int level, int maxLevel) {
+        blockedEnchants.remove(key);
+        enchantLimits.remove(key);
+        if (level <= 0) blockedEnchants.add(key);
+        else if (level < maxLevel) enchantLimits.put(key, level);
         List<String> out = new ArrayList<>();
         for (NamespacedKey k : blockedEnchants) out.add(k.toString());
         cfg().set(Feature.ENCHANT_BLOCKER.path(), out);
+        writeKeyMap(ENCHANT_LIMITS_PATH, enchantLimits);
         changed(Feature.ENCHANT_BLOCKER);
+    }
+
+    /** minLevel 0 allows the effect again, 1 blocks every level, 2 blocks level II and up. */
+    public void setPotionBlock(NamespacedKey key, int minLevel) {
+        if (minLevel <= 0) blockedPotions.remove(key);
+        else blockedPotions.put(key, minLevel);
+        writeKeyMap(Feature.POTION_BLOCKER.path(), blockedPotions);
+        changed(Feature.POTION_BLOCKER);
     }
 
     /** limit &lt; 0 removes the entry. */

@@ -11,9 +11,11 @@ import org.bukkit.Material;
 public enum Feature {
 
     STRING_DUPER("string-duper", "String Duper", Material.STRING, Type.TOGGLE, false, 0, 0,
-            "Allow string duping machines."),
+            "String dupers drop string (works on every version)."),
     PLAYER_MENU_VIEW("players-can-view-menu", "Players Can View Menu", Material.SPYGLASS, Type.TOGGLE, true, 0, 0,
             "Non-admins can open this menu (view only)."),
+    CHAT("chat", "Chat", Material.WRITABLE_BOOK, Type.TOGGLE, true, 0, 0,
+            "Players can talk in chat. Admins always can."),
     ONE_PLAYER_SLEEP("one-player-sleep", "One Player Sleep", Material.CLOCK, Type.TOGGLE, false, 0, 0,
             "One sleeping player skips the night."),
     TNT_GRIEF("tnt-grief", "TNT Griefing", Material.TNT, Type.TOGGLE, true, 0, 0,
@@ -22,6 +24,8 @@ public enum Feature {
             "When disabled, TNT damage to players is capped."),
     MOB_GRIEF("mob-grief", "Mob Griefing", Material.CREEPER_HEAD, Type.TOGGLE, true, 0, 0,
             "Creepers, endermen, withers etc. change blocks."),
+    PHANTOMS("phantoms", "Phantoms", Material.PHANTOM_MEMBRANE, Type.TOGGLE, true, 0, 0,
+            "Phantoms spawn at night."),
     PVP("pvp", "PvP", Material.IRON_SWORD, Type.TOGGLE, true, 0, 0,
             "Players can damage each other."),
     KEEP_INVENTORY("keep-inventory", "Keep Inventory", Material.CHEST, Type.TOGGLE, false, 0, 0,
@@ -34,6 +38,8 @@ public enum Feature {
             "Players can enter the Nether."),
     END("end", "The End", Material.END_STONE, Type.TOGGLE, true, 0, 0,
             "Players can enter The End."),
+    WORLD_BORDER("world-border", "World Border", Material.FILLED_MAP, Type.BORDER, false, 0, 0,
+            "Set the world border size, center and shrink time."),
     NETHERITE_ARMOR("netherite-armor", "Netherite Armor", Material.NETHERITE_CHESTPLATE, Type.TOGGLE, true, 0, 0,
             "Netherite armor can be made and worn."),
     NETHERITE_TOOLS("netherite-tools", "Netherite Tools", Material.NETHERITE_SWORD, Type.TOGGLE, true, 0, 0,
@@ -44,18 +50,30 @@ public enum Feature {
             "Totems of Undying work."),
     COMBAT_LOG("combat-log", "Combat Log", Material.REDSTONE_TORCH, Type.TOGGLE, false, 0, 0,
             "Logging out in combat kills you."),
+    ELYTRA("elytra", "Elytra", Material.FIREWORK_ROCKET, Type.TOGGLE, true, 0, 0,
+            "Players can glide with elytra."),
     ELYTRA_IN_COMBAT("elytra-in-combat", "Elytra In Combat", Material.ELYTRA, Type.TOGGLE, false, 0, 0,
             "Players can glide while in combat."),
     TRIDENT_IN_COMBAT("trident-in-combat", "Riptide In Combat", Material.TRIDENT, Type.TOGGLE, false, 0, 0,
             "Players can use riptide while in combat."),
     ENDER_PEARLS("ender-pearls", "Ender Pearls", Material.ENDER_PEARL, Type.TOGGLE, true, 0, 0,
             "Players can throw ender pearls."),
+    PEARL_COOLDOWN("ender-pearl-cooldown", "Ender Pearl Cooldown", Material.ENDER_EYE, Type.NUMBER, false, 0, 0,
+            "Seconds between ender pearl throws."),
+    GAPPLE_COOLDOWN("enchanted-apple-cooldown", "Enchanted Apple Cooldown", Material.ENCHANTED_GOLDEN_APPLE, Type.NUMBER, false, 0, 0,
+            "Seconds between eating enchanted golden apples."),
+    WIND_CHARGE_COOLDOWN("wind-charge-cooldown", "Wind Charge Cooldown", Material.WIND_CHARGE, Type.NUMBER, false, 0, 0,
+            "Seconds between wind charge throws."),
+    MACE_COOLDOWN("mace-cooldown", "Mace Cooldown", Material.HEAVY_CORE, Type.NUMBER, false, 0, 0,
+            "Seconds between hits with a mace."),
     BLOCKED_ITEMS("blocked-items", "Blocked Items", Material.BARRIER, Type.MATERIAL_LIST, false, 0, 0,
             "Items that can't be used, placed, crafted or picked up."),
     RECIPE_BLOCKER("blocked-recipes", "Recipe Blocker", Material.CRAFTING_TABLE, Type.MATERIAL_LIST, false, 0, 0,
             "Items that can't be crafted."),
-    ENCHANT_BLOCKER("blocked-enchants", "Enchant Blocker", Material.ENCHANTED_BOOK, Type.ENCHANT_LIST, false, 0, 0,
-            "Enchantments that can't be obtained."),
+    ENCHANT_BLOCKER("blocked-enchants", "Enchant Limits", Material.ENCHANTED_BOOK, Type.ENCHANT_LIST, false, 0, 0,
+            "Block enchantments or cap their level."),
+    POTION_BLOCKER("blocked-potions", "Potion Blocker", Material.BREWING_STAND, Type.POTION_MAP, false, 0, 0,
+            "Potion effects that don't work, or only up to a level."),
     ITEM_LIMIT("item-limits", "Item Limit", Material.HOPPER, Type.LIMIT_MAP, false, 0, 0,
             "Max amount of an item a player can carry."),
     HARDCORE("hardcore", "Hardcore", Material.WITHER_SKELETON_SKULL, Type.TOGGLE, false, 0, 0,
@@ -72,6 +90,8 @@ public enum Feature {
             "Sneak + right-click a villager to pick it up as a head."),
     LIFESTEAL("lifesteal", "Lifesteal", Material.NETHER_STAR, Type.TOGGLE, false, 0, 0,
             "Kill players to steal hearts. 0 hearts = banned."),
+    HEAD_DROP("player-head-drop", "Player Head Drop", Material.ZOMBIE_HEAD, Type.TOGGLE, false, 0, 0,
+            "Killing a player drops their head."),
     PVP_PROTECTION_ON("pvp-protection", "PvP Protection", Material.SHIELD, Type.TOGGLE, true, 0, 0,
             "New players can't fight other players for a while."),
     PVP_PROTECTION("pvp-protection-minutes", "PvP Protection Time", Material.RECOVERY_COMPASS, Type.NUMBER, false, 10, 1,
@@ -97,7 +117,7 @@ public enum Feature {
     TREE_MINER("tree-miner", "Tree Miner", Material.DIAMOND_AXE, Type.TOGGLE, false, 0, 0,
             "Break a log with an axe to cut the whole tree.");
 
-    public enum Type { TOGGLE, NUMBER, MATERIAL_LIST, ENCHANT_LIST, LIMIT_MAP }
+    public enum Type { TOGGLE, NUMBER, MATERIAL_LIST, ENCHANT_LIST, LIMIT_MAP, POTION_MAP, BORDER }
 
     private final String key;
     private final String displayName;
@@ -134,8 +154,8 @@ public enum Feature {
     public boolean isAvailable() {
         return switch (this) {
             case ATTRIBUTE_SWAP -> PaperHook.has(PaperHook.ATTRIBUTE_SWAP_FIELD);
-            // Mojang fixed string dupers in 1.21.2, so the toggle only makes sense before that.
-            case STRING_DUPER -> Compat.versionBefore(1, 21, 2) && PaperHook.hasAny(PaperHook.STRING_DUPE_FIELDS);
+            // Before 1.21.2 vanilla dupers work once Paper allows them; from 1.21.2 SMPTools runs its own.
+            case STRING_DUPER -> !Compat.versionBefore(1, 21, 2) || PaperHook.hasAny(PaperHook.STRING_DUPE_FIELDS);
             default -> true;
         };
     }
